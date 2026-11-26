@@ -5,56 +5,22 @@ import type { Choice } from '../types'
 
 import { makeColors } from './make-colors.js'
 
-// Three terminal looks, each made for dark mode only.
-type PaletteName = 'green' | 'amber' | 'pro'
-
-type Palette = {
-  label: string
-  surfaces: [string, string, string, string]
-  text: [string, string, string]
-  roles: { accent: string; danger: string; success: string; warning: string; pro: string }
-  // Scanline and glow color for the scene; null draws a plain ground.
-  glow: string | null
-}
-
-const PALETTES: Record<PaletteName, Palette> = {
-  green: {
-    label: 'Terminal: green CRT',
-    surfaces: ['#030805', '#06100a', '#09150d', '#0c1a10'],
-    text: ['#8affa6', '#5fd97f', '#46b263'],
-    roles: { accent: '#33ff66', danger: '#ff5f56', success: '#8affa6', warning: '#ffcc33', pro: '#5fd7ff' },
-    glow: '#33ff66',
-  },
-  amber: {
-    label: 'Terminal: amber VT',
-    surfaces: ['#0a0600', '#110b02', '#160f04', '#1b1306'],
-    text: ['#ffb84d', '#e09a2a', '#b98232'],
-    roles: { accent: '#ffb000', danger: '#ff5a3c', success: '#c8d64a', warning: '#ffd36b', pro: '#e08cff' },
-    glow: '#ffb000',
-  },
-  pro: {
-    label: 'Terminal: Pro',
-    surfaces: ['#0a0a0a', '#111111', '#171717', '#1d1d1d'],
-    text: ['#f2f2f2', '#c7c7c7', '#9c9c9c'],
-    roles: { accent: '#4aa8ff', danger: '#ff5f57', success: '#28c840', warning: '#febc2e', pro: '#c678dd' },
-    glow: null,
-  },
-}
-
-const NAMES = Object.keys(PALETTES) as PaletteName[]
+import { NAMES, PALETTES, RENAMED } from './palettes'
+import type { Palette, PaletteName } from './palettes'
 
 function isPaletteName(value: unknown): value is PaletteName {
   return typeof value === 'string' && (NAMES as string[]).includes(value)
 }
 
 function buildLook(name: PaletteName): { look: ThemeSetArgs; problems: string[] } {
-  const p = PALETTES[name]
+  const p: Palette = PALETTES[name]
   const { theme, problems } = makeColors({
     label: p.label,
     only: 'dark',
     roles: p.roles,
-    codeTheme: { dark: 'monokai' },
+    codeTheme: { dark: p.codeTheme },
     dark: {
+      git: p.git,
       gray: {
         anchors: {
           'surface-0': p.surfaces[0],
@@ -129,12 +95,10 @@ const PANE = 'terminal-look'
 const TITLE = 'Theme'
 
 // What is painted now, so the picker redraws when it changes.
-const current = atom({ plugin: 'terminal-look', key: 'current' } as const, 'green' as Choice)
+const current = atom({ plugin: 'terminal-look', key: 'current' } as const, 'homebrew' as Choice)
 
 const CHOICES: { name: Choice; label: string; note: string }[] = [
-  { name: 'green', label: 'Green CRT', note: 'black, green phosphor, scanlines' },
-  { name: 'amber', label: 'Amber VT', note: 'black, amber phosphor, scanlines' },
-  { name: 'pro', label: 'Pro', note: 'plain black and white' },
+  ...NAMES.map(name => ({ name, label: PALETTES[name].label, note: PALETTES[name].note })),
   { name: 'off', label: 'Off', note: "the app's own look" },
 ]
 
@@ -184,10 +148,11 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'terminal-look',
-      description: 'Pick a terminal look for the desktop app (args: green, amber, pro, off; none opens the picker)',
+      description: `Pick a terminal look for the desktop app (args: ${NAMES.join(', ')}, off; none opens the picker)`,
     })
-    const stored = await $.store.get(STORE_KEY)
-    const name: Choice = isChoice(stored) ? stored : 'green'
+    const raw = await $.store.get(STORE_KEY)
+    const stored = typeof raw === 'string' && raw in RENAMED ? RENAMED[raw] : raw
+    const name: Choice = isChoice(stored) ? stored : 'homebrew'
 
     if (name !== 'off') {
       await paint($, name)
@@ -204,7 +169,7 @@ export const register: Register = on => {
       return { text: await togglePicker($) }
     }
     if (!isChoice(arg)) {
-      return { text: `Usage: /terminal-look [green | amber | pro | off] (now: ${await read($, current)})` }
+      return { text: `Usage: /terminal-look [${NAMES.join(' | ')} | off] (now: ${await read($, current)})` }
     }
     await choose($, arg)
 

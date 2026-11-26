@@ -1,19 +1,25 @@
 # terminal-look
 
-A Claude Code mod that makes the Claude desktop and mobile apps look like a terminal. It paints the whole app in a dark terminal palette and draws a CRT screen behind the conversation: fine scanlines, a soft center glow, dark edges and one slow band rolling down.
+A Claude Code mod that makes the Claude desktop and mobile apps look like a terminal. It paints the whole app in a real terminal color scheme, and the amber look draws a CRT screen behind the conversation with fine scanlines and one slow band rolling down.
 
 ## Looks
 
-- `green`: green phosphor CRT (default)
-- `amber`: amber VT-style screen
-- `pro`: plain black and white, like macOS Terminal's Pro profile, with no scanlines
+Each look is a whole terminal color scheme: page, text, accent, errors, successes, warnings, git colors and code highlighting.
+
+- `homebrew` (default): Terminal.app's Homebrew profile, black with green text, plus Claude Code's own colors (orange accent, red errors, green successes, gray dim text)
+- `claude`: Claude Code's CLI dark theme, black with white text and the orange accent
+- `pro`: Terminal.app's Pro profile, black with light gray text
+- `dracula`: purple-gray with pink and purple accents
+- `solarized`: Solarized Dark, deep teal with cream text
+- `nord`: arctic blue-gray with frost accents
+- `amber`: a retro amber CRT with scanlines
 
 Type `/terminal-look` alone to open a picker pane with every look, or name one:
 
 ```
-/terminal-look green
-/terminal-look amber
-/terminal-look pro
+/terminal-look
+/terminal-look homebrew
+/terminal-look dracula
 /terminal-look off
 ```
 

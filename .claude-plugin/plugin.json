@@ -1,7 +1,7 @@
 {
   "name": "terminal-look",
-  "version": "0.2.0",
-  "description": "Make the Claude desktop app look like a terminal: green CRT, amber VT, or plain Pro, with slow scanlines.",
+  "version": "0.3.0",
+  "description": "Terminal color schemes for the Claude desktop app: your Terminal.app Homebrew profile, Claude Code's CLI colors, Pro, Dracula, Solarized, Nord and an amber CRT.",
   "author": {
     "name": "Toptaab"
   },
