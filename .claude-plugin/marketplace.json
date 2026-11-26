@@ -1,0 +1,5 @@
+{
+  "name": "terminal-look",
+  "owner": { "name": "Toptaab" },
+  "plugins": [{ "name": "terminal-look", "source": "./" }]
+}
