@@ -8,7 +8,7 @@ A Claude Code mod that makes the Claude desktop and mobile apps look like a term
 - `amber`: amber VT-style screen
 - `pro`: plain black and white, like macOS Terminal's Pro profile, with no scanlines
 
-Switch with the slash command:
+Type `/terminal-look` alone to open a picker pane with every look, or name one:
 
 ```
 /terminal-look green
@@ -17,7 +17,7 @@ Switch with the slash command:
 /terminal-look off
 ```
 
-The choice is remembered across sessions.
+The choice is remembered across sessions. With token-garden installed, the `◐ Theme` button in its band opens the same picker.
 
 ## Limits
 

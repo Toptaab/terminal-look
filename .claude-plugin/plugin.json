@@ -1,6 +1,9 @@
 {
   "name": "terminal-look",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Make the Claude desktop app look like a terminal: green CRT, amber VT, or plain Pro, with slow scanlines.",
-  "author": { "name": "Toptaab" }
+  "author": {
+    "name": "Toptaab"
+  },
+  "types": "./types/index.d.ts"
 }

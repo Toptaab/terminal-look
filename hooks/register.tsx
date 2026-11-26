@@ -1,4 +1,7 @@
+import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
+
+import type { Choice } from '../types'
 
 import { makeColors } from './make-colors.js'
 
@@ -122,8 +125,24 @@ const SCENES: Record<string, string> = Object.fromEntries(
 )
 
 const STORE_KEY = 'palette'
+const PANE = 'terminal-look'
+const TITLE = 'Theme'
 
-async function apply($: EngineInterface, name: PaletteName) {
+// What is painted now, so the picker redraws when it changes.
+const current = atom({ plugin: 'terminal-look', key: 'current' } as const, 'green' as Choice)
+
+const CHOICES: { name: Choice; label: string; note: string }[] = [
+  { name: 'green', label: 'Green CRT', note: 'black, green phosphor, scanlines' },
+  { name: 'amber', label: 'Amber VT', note: 'black, amber phosphor, scanlines' },
+  { name: 'pro', label: 'Pro', note: 'plain black and white' },
+  { name: 'off', label: 'Off', note: "the app's own look" },
+]
+
+function isChoice(value: unknown): value is Choice {
+  return value === 'off' || isPaletteName(value)
+}
+
+async function paint($: EngineInterface, name: PaletteName) {
   const { look, problems } = buildLook(name)
   const unpainted = problems.find(line => line.startsWith("Desktop won't paint"))
 
@@ -137,17 +156,43 @@ async function apply($: EngineInterface, name: PaletteName) {
   }
 }
 
+// Paints a choice, remembers it across sessions and redraws the picker.
+async function choose($: EngineInterface, name: Choice) {
+  if (name === 'off') {
+    await $.theme.clear()
+  } else {
+    await paint($, name)
+  }
+  await $.store.set(STORE_KEY, name)
+  await update($, current, () => name)
+}
+
+async function togglePicker($: EngineInterface) {
+  const isOpen = (await $.ui.panes()).some(pane => pane.id === PANE)
+
+  if (isOpen) {
+    await $.ui.close({ id: PANE })
+
+    return 'Theme picker closed.'
+  }
+  await $.ui.open({ id: PANE, title: TITLE })
+
+  return 'Theme picker opened.'
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'terminal-look',
-      description: 'Terminal look for the desktop app: green, amber, pro, or off',
+      description: 'Pick a terminal look for the desktop app (args: green, amber, pro, off; none opens the picker)',
     })
     const stored = await $.store.get(STORE_KEY)
+    const name: Choice = isChoice(stored) ? stored : 'green'
 
-    if (stored !== 'off') {
-      await apply($, isPaletteName(stored) ? stored : 'green')
+    if (name !== 'off') {
+      await paint($, name)
     }
+    await update($, current, () => name)
 
     return next(e)
   })
@@ -155,23 +200,36 @@ export const register: Register = on => {
   on('command.run', { command: 'terminal-look' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
 
-    if (arg === 'off') {
-      await $.store.set(STORE_KEY, 'off')
-      await $.theme.clear()
-
-      return { text: 'Terminal look off. The app keeps its own look.' }
+    if (arg === '') {
+      return { text: await togglePicker($) }
     }
-    if (!isPaletteName(arg)) {
-      const current = await $.store.get(STORE_KEY)
-
-      return {
-        text: `Usage: /terminal-look green | amber | pro | off (now: ${typeof current === 'string' ? current : 'green'})`,
-      }
+    if (!isChoice(arg)) {
+      return { text: `Usage: /terminal-look [green | amber | pro | off] (now: ${await read($, current)})` }
     }
-    await $.store.set(STORE_KEY, arg)
-    await apply($, arg)
+    await choose($, arg)
 
-    return { text: `Terminal look: ${PALETTES[arg].label}` }
+    return { text: arg === 'off' ? 'Terminal look off.' : `Terminal look: ${PALETTES[arg].label}` }
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const { Box, Text, Button } = $.ui.resolve(e)
+    const now = await read($, current)
+
+    return (
+      <Box flexDirection="column" gap={1}>
+        {CHOICES.map(choice => (
+          <Box key={`row-${choice.name}`} flexDirection="row" gap={2}>
+            {choice.name === now ? (
+              <Button key={`pick-${choice.name}`} label={`● ${choice.label}`} onPress={() => choose($, choice.name)} />
+            ) : (
+              <Button key={`pick-${choice.name}`} plain label={`○ ${choice.label}`} onPress={() => choose($, choice.name)} />
+            )}
+            <Text dimColor>{choice.note}</Text>
+          </Box>
+        ))}
+        <Text dimColor>Desktop and mobile apps only. /terminal-look closes this.</Text>
+      </Box>
+    )
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
